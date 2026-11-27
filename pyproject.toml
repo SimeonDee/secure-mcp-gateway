@@ -1,0 +1,67 @@
+[project]
+name = "secure-mcp-gateway"
+version = "0.1.0"
+description = "A secure MCP gateway built with Python, featuring JWT/API-key authentication, scope-based authorization and secure tool execution."
+readme = "README.md"
+authors = [
+    { name = "SimeonDee", email = "adeyemi.adedoyin.simeon@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "httpx>=0.29.0",
+    "mcp[cli]>=1.12,<2",
+    "pyjwt>=2.15.1",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+    "uvicorn>=0.54.0",
+]
+
+[project.scripts]
+secure-mcp-gateway = "secure_mcp_gateway:main"
+secure-mcp-client = "secure_mcp_gateway.cli:run_client"
+secure-mcp-token = "secure_mcp_gateway.cli:issue_token"
+secure-mcp-secret = "secure_mcp_gateway.cli:make_secret"
+secure-mcp-headers = "secure_mcp_gateway.cli:print_auth_headers"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "black>=26.10.1",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
+
+[tool.black]
+line-length = 100
+target-version = ["py313"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM", "ASYNC"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]  # asserts and fake secrets are fine in tests
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra --strict-markers --cov=secure_mcp_gateway --cov-report=term-missing --cov-fail-under=85"
+markers = ["integration: starts a real server on localhost (deselect with -m 'not integration')"]
+
+[tool.coverage.run]
+branch = true
