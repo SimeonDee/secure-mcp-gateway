@@ -59,3 +59,13 @@
 - Done: server.py http-error message uses `response.text` (was non-serializable `.raw`); `the_date` is `date | None` in get_currency_rate and convert_currency, so URL/output use `YYYY-MM-DD`; docstring typo fixed. Tests updated to match.
 - State: `make check` pass (109 unit, 99% cov); `make test-integration` pass (5). Uncommitted on `main`.
 - Next: restart `make run-server`; commit when ready.
+
+## 2026-11-27 — Commit and push MVP
+- Done: staged all project files (excluding .DS_Store; .env gitignored, secrets scan clean) and committed 09c6ea1 "Add authenticated MCP gateway MVP with currency tools".
+- State: `make check` pass; pushed to origin/main. This log entry and .DS_Store are uncommitted.
+- Next: consider adding .DS_Store to .gitignore; add GitHub Actions CI.
+
+## 2026-11-27 — README update for currency tools
+- Done: README: test count 96→109; capabilities table adds get_currency_rate, convert_currency, get_fake_api_posts; new "Currency tools" usage section (example output verified); security note on outbound requests / arbitrary-URL fetch.
+- State: docs only; `make check` pass at previous commit. Committed and pushed to origin/main with previous task-log entry.
+- Next: add .DS_Store to .gitignore; GitHub Actions CI.

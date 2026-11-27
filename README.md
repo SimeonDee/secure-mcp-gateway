@@ -40,7 +40,7 @@ An authenticated [Model Context Protocol](https://modelcontextprotocol.io/) (MCP
 - **Audience binding**: tokens issued for a different server URL are rejected (RFC 8707).
 - **Settings checked at startup**: misconfiguration fails at startup with a clear message, and secrets never appear in logs or `repr`.
 - **Reusable client**: `AuthenticatedMCPClient` keeps one session open per connection and reuses it for every call.
-- **Developer tooling**: `uv`, a `Makefile`, strict typing, and 96 unit plus 5 integration tests with ≥85% coverage enforced.
+- **Developer tooling**: `uv`, a `Makefile`, strict typing, and 109 unit plus 5 integration tests with ≥85% coverage enforced.
 
 ## Architecture
 
@@ -130,9 +130,37 @@ asyncio.run(main())
 | --- | --- | --- |
 | Tool | `add`, `multiply`, `get_server_time` | `mcp:read` |
 | Tool | `get_user_profile` | `mcp:read` |
+| Tool | `get_currency_rate` (live rate from [Frankfurter](https://frankfurter.dev/)) | `mcp:read` |
+| Tool | `convert_currency` (applies a given rate to an amount) | `mcp:read` |
+| Tool | `get_fake_api_posts` (fetches JSON from a URL) | `mcp:read` |
 | Tool | `create_record` (simulated write) | `mcp:write` |
 | Resource | `config://server` | `mcp:read` |
 | Prompt | `summarize` | `mcp:read` |
+
+### Currency tools
+
+`get_currency_rate` fetches a rate from the public Frankfurter API; `convert_currency` is pure
+arithmetic and makes no network call, so the two are typically chained. Currency codes are
+lowercase ISO 4217 (`usd`, `eur`, `ngn`) and dates are `YYYY-MM-DD`.
+
+```python
+rate = await client.call_tool(
+    "get_currency_rate",
+    {"source_currency": "eur", "destination_currency": "chf", "the_date": "2024-05-15"},
+)
+# defaults: source "ngn", destination "usd", date today
+
+result = await client.call_tool(
+    "convert_currency",
+    {"base_currency": "EUR", "quote_currency": "CHF", "conversion_rate": 0.98, "amount": 200},
+)
+# -> {"date": "<today>", "from": "EUR", "to": "CHF", "rate": 0.98, "amount": 200.0,
+#     "converted_amount": 196.0}
+```
+
+Outbound requests time out after 10 seconds. Upstream failures come back as data instead of
+raising: `{"status": "http-error", "status_code": ..., "message": <response body>}` or
+`{"status": "error", "message": ...}`.
 
 ### Use from Claude Code
 
@@ -196,6 +224,9 @@ Console scripts: `secure-mcp-gateway` (server), `secure-mcp-client`, `secure-mcp
 - Keep `JWT_SECRET` and `secure-mcp-token` on a trusted host. Anyone with the secret can mint tokens.
 - Serve over **HTTPS** outside localhost. Bearer tokens are credentials.
 - Prefer short-lived JWTs with only the scopes they need over static API keys.
+- `get_currency_rate` and `get_fake_api_posts` make outbound HTTP requests. `get_fake_api_posts`
+  fetches any URL the caller supplies, so don't expose it to untrusted clients on a host that
+  can reach internal services.
 
 If you find a vulnerability, please report it privately through [GitHub Security Advisories](https://github.com/SimeonDee/secure-mcp-gateway/security/advisories/new) rather than opening a public issue.
 
